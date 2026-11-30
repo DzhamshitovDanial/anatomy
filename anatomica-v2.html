@@ -1152,10 +1152,10 @@
               class="quiz-filter-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider bg-obsidian text-porcelain transition-colors">Барлық
               бөлімдер</button>
             <button type="button" data-filter="molecular"
-              class="quiz-filter-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider theme-ink hover:text-crimson transition-colors">Молекулалық
+              class="quiz-filter-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider text-crimson hover:text-crimson hover:bg-crimson/10 transition-colors">Молекулалық
               және жасуша</button>
             <button type="button" data-filter="organ"
-              class="quiz-filter-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider theme-ink hover:text-crimson transition-colors">Ағзалар
+              class="quiz-filter-btn px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider text-crimson hover:text-crimson hover:bg-crimson/10 transition-colors">Ағзалар
               мен жүйелер</button>
           </div>
         </div>
@@ -3846,9 +3846,10 @@
         const focusResetBtn = document.getElementById('showcase-focus-reset-btn');
         const chapters = Array.from(document.querySelectorAll('.showcase-chapter'));
 
-        let manualExplodeOverride = null;
+        // Slider starts at minimum (0) and is fully user-controlled — it never moves on its own.
+        let manualExplodeOverride = 0;
         let currentIndex = 0;
-        let scrollAngle = 0, targetScrollAngle = 0, autoExplodeFactor = 0;
+        let scrollAngle = 0, targetScrollAngle = 0;
         let pointerParallax = { x: 0, y: 0 };
         let isVisible = true;
 
@@ -3868,10 +3869,7 @@
           overlayEl,
           camera,
           getActiveModel: () => specimens[currentIndex].model,
-          getIsTransparentMode: () => {
-            const eff = manualExplodeOverride !== null ? manualExplodeOverride : autoExplodeFactor;
-            return eff > 0.35;
-          },
+          getIsTransparentMode: () => manualExplodeOverride > 0.35,
           onSelectHotspot: (hs) => {
             hs.anchor.getWorldPosition(tempPinWorld);
             targetLookAt.copy(tempPinWorld).multiplyScalar(0.62);
@@ -3895,9 +3893,12 @@
         });
 
         explodeSlider.addEventListener('input', (e) => {
-          manualExplodeOverride = parseInt(e.target.value, 10) / 100;
+          manualExplodeOverride = clamp(parseInt(e.target.value, 10) / 100, 0, 1);
         });
-        explodeResetBtn.addEventListener('click', () => { manualExplodeOverride = null; });
+        explodeResetBtn.addEventListener('click', () => {
+          manualExplodeOverride = 0;
+          explodeSlider.value = 0;
+        });
 
         pinsBtn.addEventListener('click', () => {
           const next = !hotspotCtrl.isVisible();
@@ -3945,7 +3946,6 @@
           const sRect = showcaseEl.getBoundingClientRect();
           const totalProgress = Math.max(0, Math.min(1, -sRect.top / Math.max(1, sRect.height - window.innerHeight)));
           targetScrollAngle = totalProgress * Math.PI * 6.5;
-          autoExplodeFactor = Math.sin(localChapterProgress * Math.PI) * 0.65;
         }
 
         window.addEventListener('scroll', updateScrollChoreography, { passive: true });
@@ -3993,9 +3993,8 @@
           );
           camera.lookAt(currentLookAt);
 
-          const effectiveExplode = manualExplodeOverride !== null ? manualExplodeOverride : autoExplodeFactor;
+          const effectiveExplode = manualExplodeOverride;
           applyExplodeFactor(activeModel, effectiveExplode);
-          if (manualExplodeOverride === null) explodeSlider.value = Math.round(effectiveExplode * 100);
           if (activeModel.userData.animate) activeModel.userData.animate(elapsed);
 
           activeModel.updateMatrixWorld(true);
@@ -4764,8 +4763,8 @@
               const on = b === btn;
               b.classList.toggle('bg-obsidian', on);
               b.classList.toggle('text-porcelain', on);
-              b.classList.toggle('theme-ink', !on);
-              b.classList.toggle('hover:text-crimson', !on);
+              b.classList.toggle('text-crimson', !on);
+              b.classList.toggle('hover:bg-crimson/10', !on);
             });
             if (modeHintEl) modeHintEl.textContent = MODE_HINTS[currentMode] || '';
             // Reset collected errors when switching modes.
@@ -4783,8 +4782,8 @@
               const on = b === btn;
               b.classList.toggle('bg-obsidian', on);
               b.classList.toggle('text-porcelain', on);
-              b.classList.toggle('theme-ink', !on);
-              b.classList.toggle('hover:text-crimson', !on);
+              b.classList.toggle('text-crimson', !on);
+              b.classList.toggle('hover:bg-crimson/10', !on);
             });
             wrongQuestionIds = [];
             startRun();
